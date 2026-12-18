@@ -40,4 +40,11 @@ struct QuotaFormattingTests {
         #expect(QuotaFormatting.formatLastUpdated(updated, timeZone: utc) == "Updated 09:05")
         #expect(QuotaFormatting.formatLastUpdated(nil, timeZone: utc) == "Not updated yet")
     }
+
+    @Test
+    func omitsResetTimeWhenNilOrEpochSentinel() throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        #expect(QuotaFormatting.formatResetTime(nil, timeZone: utc) == nil)
+        #expect(QuotaFormatting.formatResetTime(Date(timeIntervalSince1970: 0), timeZone: utc) == nil)
+    }
 }

@@ -40,6 +40,7 @@ nonisolated struct DetectedModel: Sendable, Equatable {
         guard let candidate else { return true }
         let lower = candidate.lowercased()
         let knownEfforts: Set<String> = [
+            "none",
             "low",
             "medium",
             "high",
@@ -89,19 +90,22 @@ nonisolated struct DetectedModel: Sendable, Equatable {
         if lower.contains("orchestrator") {
             if lower.contains("neon") || rawLower.contains("neon") { return "ON" }
             if lower.contains("carbon") || rawLower.contains("carbon") { return "OC" }
-            if lower.contains("argon") || rawLower.contains("argon") { return "OA" }
+            if lower.contains("helium") || rawLower.contains("helium") { return "OHE" }
             if lower.contains("hydrogen") || rawLower.contains("hydrogen") { return "OH" }
             if lower.contains("opus") || rawLower.contains("opus") { return "OO" }
             if lower.contains("sonnet") || rawLower.contains("sonnet") { return "OS" }
+            if lower.contains("argon") || rawLower.contains("argon") { return "OA" }
             return "OR"
         }
         if lower.contains("neon") { return "N" }
-        if lower.contains("hydrogen") { return "H" }
-        if lower.contains("argon") { return "A" }
         if lower.contains("carbon") { return "C" }
-        if lower.contains("flash") { return "F" }
+        if lower.contains("helium") { return "HE" }
+        if lower.contains("hydrogen") { return "H" }
         if lower.contains("opus") { return "O" }
         if lower.contains("sonnet") { return "S" }
+        // Legacy / backward-compatible abbreviations for retired models
+        if lower.contains("argon") { return "A" }
+        if lower.contains("flash") { return "F" }
         if lower.contains("gpt") { return "G" }
 
         if let firstLetter = normalizedName.first(where: { $0.isLetter || $0.isNumber }) {

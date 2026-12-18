@@ -134,7 +134,7 @@ nonisolated struct QuotaCLIResponseParser {
     private struct GroupDTO: Decodable {
         let name: String
         let description: String?
-        let buckets: [BucketDTO]
+        let buckets: [BucketDTO]?
     }
 
     private struct BucketDTO: Decodable {
@@ -204,7 +204,7 @@ nonisolated struct QuotaCLIResponseParser {
         }
 
         let groups = rawGroups.map { groupDTO in
-            let buckets = groupDTO.buckets.map { bucketDTO in
+            let buckets = (groupDTO.buckets ?? []).map { bucketDTO in
                 QuotaBucket(
                     id: bucketDTO.id,
                     name: bucketDTO.name,

@@ -81,7 +81,7 @@ struct QuotaManagerTests {
     func updatesDisplayImmediatelyWhenActiveModelChanges() async throws {
         let clock = MutableClock(Date(timeIntervalSince1970: 1_700_000_000))
         let hydrogen = try #require(DetectedModel.parse(rawLabel: "Gemini 4 Hydrogen (High)"))
-        let argon = try #require(DetectedModel.parse(rawLabel: "Gemini 4 Argon (Medium)"))
+        let helium = try #require(DetectedModel.parse(rawLabel: "Gemini Helium (High)"))
         let orchestratorOpus = try #require(DetectedModel.parse(rawLabel: "Orchestrator (Claude Opus 5.5)"))
         let detector = StubModelDetector(initial: .detected(hydrogen))
         let provider = StubQuotaProvider(initial: .success(ModelQuotaMapperTests.sampleSnapshot))
@@ -95,9 +95,9 @@ struct QuotaManagerTests {
         await manager.refreshAll()
         #expect(manager.menuBarDisplayText == "H 90%")
 
-        await detector.setResult(.detected(argon))
+        await detector.setResult(.detected(helium))
         await manager.refreshActiveModelOnly()
-        #expect(manager.menuBarDisplayText == "A 90%")
+        #expect(manager.menuBarDisplayText == "HE 90%")
 
         await detector.setResult(.detected(orchestratorOpus))
         await manager.refreshActiveModelOnly()

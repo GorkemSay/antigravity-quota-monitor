@@ -15,12 +15,12 @@ nonisolated struct ModelQuotaMapper: Sendable {
 
         let normalizedModel = normalize(model.normalizedName)
 
-        // 1. Exact group name match (e.g. "Gemini 4 Argon" -> group "Gemini 4 Argon")
+        // 1. Exact group name match (e.g. a dedicated model group matching normalizedName)
         if let exactGroup = groups.first(where: { normalize($0.name) == normalizedModel }) {
             return result(for: exactGroup)
         }
 
-        // 2. Explicit model list in group description (e.g. "Models within this group: Gemini 4 Hydrogen, Gemini 3.8 Flash")
+        // 2. Explicit model list in group description (e.g. "Models within this group: Gemini 4 Neon, Gemini Helium, Gemini 4 Hydrogen")
         if let describedGroup = groups.first(where: { groupContainsModel($0, normalizedModel: normalizedModel) }) {
             return result(for: describedGroup)
         }
@@ -49,8 +49,9 @@ nonisolated struct ModelQuotaMapper: Sendable {
 
         if normalizedModel.contains("neon")
             || normalizedModel.contains("carbon")
-            || normalizedModel.contains("argon")
+            || normalizedModel.contains("helium")
             || normalizedModel.contains("hydrogen")
+            || normalizedModel.contains("argon")
             || normalizedModel.contains("orchestrator")
             || normalizedModel.contains("flash")
             || normalizedModel.contains("gemini") {

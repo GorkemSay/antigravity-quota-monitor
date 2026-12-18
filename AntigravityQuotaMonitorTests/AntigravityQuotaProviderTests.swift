@@ -49,7 +49,7 @@ struct QuotaCLIResponseParserTests {
           "groups": [
             {
               "name": "Gemini Models",
-              "description": "Models within this group: Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen, Orchestrator (Neon), Orchestrator (Carbon), Orchestrator (Argon), Gemini 3.8 Flash",
+              "description": "Models within this group: Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium, Gemini 4 Hydrogen, Orchestrator (Neon), Orchestrator (Carbon)",
               "buckets": [
                 {
                   "id": "gemini-weekly",
@@ -57,7 +57,7 @@ struct QuotaCLIResponseParserTests {
                   "description": "You have used some of your weekly limit.",
                   "window": "weekly",
                   "remaining_fraction": 0.9595876336097717,
-                  "reset_time": "2026-11-30T20:03:02Z"
+                  "reset_time": "2026-12-21T11:40:52Z"
                 },
                 {
                   "id": "gemini-5h",
@@ -65,27 +65,26 @@ struct QuotaCLIResponseParserTests {
                   "description": "You have used some of your 5-hour limit.",
                   "window": "5h",
                   "remaining_fraction": 0.9070035815238953,
-                  "reset_time": "2026-11-24T16:57:17Z"
+                  "reset_time": "2026-12-18T22:13:18Z"
                 }
               ]
             },
             {
               "name": "Claude and GPT models",
-              "description": "Models within this group: Claude Opus 5.5, Claude Sonnet 5.5, GPT-OSS 120B",
+              "description": "Models within this group: Claude Opus 5.5, Claude Sonnet 5.5",
               "buckets": [
                 {
                   "id": "3p-weekly",
                   "name": "Weekly Limit Remaining",
                   "window": "weekly",
-                  "remaining_fraction": 1,
-                  "reset_time": "2026-12-01T12:00:14Z"
+                  "remaining_fraction": 1
                 },
                 {
                   "id": "3p-5h",
                   "name": "Five Hour Limit Remaining",
                   "window": "5h",
                   "remaining_fraction": 1,
-                  "reset_time": "2026-11-24T17:00:14.123Z"
+                  "reset_time": "2026-12-18T17:00:14.123Z"
                 }
               ]
             }
@@ -117,7 +116,33 @@ struct QuotaCLIResponseParserTests {
         #expect(claude.name == "Claude and GPT models")
         #expect(claude.buckets[0].description == nil)
         #expect(claude.buckets[0].remainingPercent == 100)
+        #expect(claude.buckets[0].resetTime == nil)
         #expect(claude.buckets[1].resetTime != nil)
+    }
+
+    @Test
+    func parsesInformationalGroupsWhenBucketsFieldIsOmitted() throws {
+        let informationalPayload = """
+        {
+          "status": "SUCCESS",
+          "command": {
+            "name": "usage",
+            "data": {
+              "groups": [
+                {
+                  "name": "Workspace Shared Pool",
+                  "description": "Shared organization quota pool."
+                }
+              ]
+            }
+          }
+        }
+        """
+
+        let snapshot = try QuotaCLIResponseParser.parse(data: Data(informationalPayload.utf8))
+        #expect(snapshot.groups.count == 1)
+        #expect(snapshot.groups[0].name == "Workspace Shared Pool")
+        #expect(snapshot.groups[0].buckets.isEmpty)
     }
 
     @Test

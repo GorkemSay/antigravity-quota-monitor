@@ -99,6 +99,30 @@ struct DetectedModelTests {
     }
 
     @Test
+    func parsesHeliumWithEffortLevelsDistinctFromHydrogen() {
+        let heliumHigh = DetectedModel.parse(rawLabel: "Gemini Helium (High)")
+        #expect(heliumHigh?.rawLabel == "Gemini Helium (High)")
+        #expect(heliumHigh?.normalizedName == "Gemini Helium")
+        #expect(heliumHigh?.effortLevel == "High")
+        #expect(heliumHigh?.shortAbbreviation == "HE")
+
+        let heliumXHigh = DetectedModel.parse(rawLabel: "Gemini Helium (XHigh)")
+        #expect(heliumXHigh?.normalizedName == "Gemini Helium")
+        #expect(heliumXHigh?.effortLevel == "XHigh")
+        #expect(heliumXHigh?.shortAbbreviation == "HE")
+
+        let heliumNone = DetectedModel.parse(rawLabel: "Gemini Helium (None)")
+        #expect(heliumNone?.normalizedName == "Gemini Helium")
+        #expect(heliumNone?.effortLevel == "None")
+        #expect(heliumNone?.shortAbbreviation == "HE")
+
+        let orchestratorHelium = DetectedModel.parse(rawLabel: "Orchestrator (Helium)")
+        #expect(orchestratorHelium?.normalizedName == "Orchestrator (Helium)")
+        #expect(orchestratorHelium?.effortLevel == nil)
+        #expect(orchestratorHelium?.shortAbbreviation == "OHE")
+    }
+
+    @Test
     func parsesOrchestratorPlannerVariantsWithoutLosingPlannerName() {
         let orchestratorNeon = DetectedModel.parse(rawLabel: "Orchestrator (Neon)")
         #expect(orchestratorNeon?.rawLabel == "Orchestrator (Neon)")

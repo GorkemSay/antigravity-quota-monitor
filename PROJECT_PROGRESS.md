@@ -13,7 +13,7 @@
 
 ## Current Milestone
 
-**Milestone 10 — Unified Gemini Quota Pool (Argon Merge) & Orchestrator Claude Opus 5.5 Support** (Completed)
+**Milestone 11 — Gemini Helium Support, Retired Model Cleanup & `agy 1.6.0` Compatibility** (Completed)
 
 ---
 
@@ -85,6 +85,24 @@
 - Updated unit test fixtures and added coverage in `AntigravityQuotaProviderTests.swift`, `ModelQuotaMapperTests.swift`, `XcodeModelDetectorTests.swift`, and `QuotaManagerTests.swift`, and refreshed `README.md`.
 - Bumped version to `v1.3.0` (`MARKETING_VERSION = 1.3.0`, `CURRENT_PROJECT_VERSION = 4`) and published GitHub Release `v1.3.0` (`Antigravity-Quota-Monitor-macOS.zip`).
 
+### Milestone 11 — Gemini Helium Support, Retired Model Cleanup & `agy 1.6.0` Compatibility
+- Verified live Antigravity CLI (`agy 1.6.0`) `/usage --output-format json` and `agy models` outputs following Google's December 2026 model lineup update:
+  - Added new **`Gemini Helium`** (`gemini-helium-{low,medium,high,xhigh}`) in the unified `Gemini Models` pool.
+  - Retired **`Gemini 4 Argon`**, **`Orchestrator (Argon)`**, **`Gemini 3.8 Flash`**, and **`GPT-OSS 120B`** from the active catalog.
+  - Unused `Claude and GPT models` buckets now omit `reset_time` instead of returning the Unix epoch sentinel (`1970-01-01T00:00:00Z`), and `agy 1.6.0` supports informational groups without metered buckets.
+- Updated `DetectedModel.swift`:
+  - Added `Gemini Helium` (`HE`) and `Orchestrator (Helium)` (`OHE`) abbreviations distinct from `Gemini 4 Hydrogen` (`H`) and `Orchestrator (Hydrogen)` (`OH`), preventing Helium from falling back to `G`.
+  - Added `"none"` to recognized trailing effort descriptors to match `agy 1.6.0`'s `--effort` tiers.
+  - Retained backward-compatible abbreviations for retired legacy models (`A`, `F`, `G`).
+- Updated `ModelQuotaMapper.swift`:
+  - Added `"helium"` to the Gemini family fallback matcher so `Gemini Helium` and `Orchestrator (Helium)` always map to `Gemini Models` even when descriptions are absent or changed.
+- Updated `AntigravityQuotaProvider.swift` & `QuotaFormatting.swift`:
+  - Made `GroupDTO.buckets` optional (`[BucketDTO]?`) so informational quota groups omitting `buckets` decode cleanly.
+  - Updated `QuotaFormatting.formatResetTime` to ignore Unix epoch sentinel timestamps (`<= 0`) in addition to `nil`.
+- Updated unit test fixtures and added new coverage in `XcodeModelDetectorTests.swift`, `ModelQuotaMapperTests.swift`, `AntigravityQuotaProviderTests.swift`, `QuotaManagerTests.swift`, and `QuotaFormattingTests.swift` (`48 passed, 0 failed`).
+- Refreshed `README.md` and `docs/screenshots/settings-popover.png` for `v1.4.0`.
+- Bumped version to `v1.4.0` (`MARKETING_VERSION = 1.4.0`, `CURRENT_PROJECT_VERSION = 5`), built the `Release` bundle, and published GitHub Release `v1.4.0` (`Antigravity-Quota-Monitor-macOS.zip`).
+
 ---
 
 ## Technical Decisions
@@ -92,16 +110,16 @@
 1. **Product Name vs. Module Name Separation:** Setting `PRODUCT_NAME = "Antigravity Quota Monitor"` and `PRODUCT_MODULE_NAME = "AntigravityQuotaMonitor"` produces a user-friendly spaced `.app` bundle name in `/Applications` while keeping Swift module imports intact.
 2. **Explicit Pipe Cleanup:** Closing `stdoutPipe` and `stderrPipe` read handles immediately after `readDataToEndOfFile()` (and on launch errors) guarantees zero descriptor leaks across long-running menu bar polling sessions.
 3. **Privacy & Zero Raw Logging:** No conversation text, OAuth tokens, or raw CLI outputs are logged, cached on disk, or sent to custom endpoints.
-4. **Effort vs. Planner Parenthetical Parsing:** `DetectedModel.parse` distinguishes trailing reasoning effort qualifiers (`(Low)`, `(Medium)`, `(High)`, `(XHigh)`, `(Extra High)`, `(Thinking)`) from model planner qualifiers (`Orchestrator (Neon)`, `Orchestrator (Carbon)`, `Orchestrator (Argon)`, `Orchestrator (Claude Opus 5.5)`) so planner identity is preserved for accurate quota group mapping and distinct menu bar abbreviations (`ON`, `OC`, `OA`, `OO`).
-5. **Backward-Compatible Unified Gemini Pool Mapping:** `ModelQuotaMapper` prioritizes third-party planner/model names (`claude`, `opus`, `sonnet`, `gpt`) before generic `orchestrator` fallbacks, prefers a dedicated `Gemini 4 Argon` group only when explicitly present in a snapshot, and otherwise maps Argon seamlessly into the unified `Gemini Models` group.
+4. **Effort vs. Planner Parenthetical Parsing:** `DetectedModel.parse` distinguishes trailing reasoning effort qualifiers (`(None)`, `(Low)`, `(Medium)`, `(High)`, `(XHigh)`, `(Extra High)`, `(Thinking)`) from model planner qualifiers (`Orchestrator (Neon)`, `Orchestrator (Carbon)`, `Orchestrator (Helium)`, `Orchestrator (Claude Opus 5.5)`) so planner identity is preserved for accurate quota group mapping and distinct menu bar abbreviations (`ON`, `OC`, `OHE`, `OO`), while keeping `Gemini Helium` (`HE`) distinct from `Gemini 4 Hydrogen` (`H`).
+5. **Backward-Compatible Unified Gemini Pool Mapping:** `ModelQuotaMapper` prioritizes third-party planner/model names (`claude`, `opus`, `sonnet`, `gpt`) before generic `orchestrator` fallbacks, maps `Gemini Helium` and all Gemini 4 models into the unified `Gemini Models` group, and keeps backward-compatible fallbacks for retired models and older CLI responses.
 6. **Detached Shell Swap for In-App Updates:** `SystemAppUpdateInstaller` extracts the downloaded release archive into a temporary staging directory, verifies the `.app` bundle, clears quarantine attributes, spawns a detached `/bin/sh` helper that waits for the current PID to terminate before replacing the app bundle via `ditto` and relaunching via `open -n`, and then terminates the running instance cleanly.
 
 ---
 
 ## Testing Results
 
-- **Unit Tests (`AntigravityQuotaMonitorTests`):** `43 passed, 0 failed`, zero compiler or navigator warnings.
-- **Live CLI & Xcode Integration Verification (`agy 1.5.16`):** Verified live `XcodeModelDetector` detection (`Gemini 4 Neon (Medium)` -> `N`) and live `AntigravityQuotaProvider` + `ModelQuotaMapper` resolution across all 20 Gemini 4, Orchestrator (Neon/Carbon/Argon/Claude Opus 5.5), Gemini 3.8 Flash, Claude 5.5, and GPT-OSS 120B variants against real `/usage` output.
+- **Unit & UI Tests (`AntigravityQuotaMonitorTests` + `AntigravityQuotaMonitorUITests`):** `48 passed, 0 failed`, zero compiler or navigator warnings.
+- **Live CLI Integration Verification (`agy 1.6.0`):** Verified live `AntigravityQuotaProvider` + `DetectedModel` + `ModelQuotaMapper` resolution across all 25 active Gemini 4 Neon/Carbon/Hydrogen, Gemini Helium, Orchestrator, and Claude Opus/Sonnet 5.5 variants against real `/usage` output.
 - **Privacy & Security Audit:** Zero raw logging, zero credential handling, only public read-only GitHub Releases API requests when user clicks `Check for Updates`.
 
 ---
@@ -116,4 +134,4 @@
 
 - **Repository:** `https://github.com/GorkemSay/antigravity-quota-monitor`
 - **Branch:** `main`
-- **Release:** `v1.3.0` (`Antigravity-Quota-Monitor-macOS.zip`)
+- **Release:** `v1.4.0` (`Antigravity-Quota-Monitor-macOS.zip`)

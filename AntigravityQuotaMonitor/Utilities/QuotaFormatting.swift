@@ -8,7 +8,7 @@ nonisolated enum QuotaFormatting {
         timeZone: TimeZone = .current,
         locale: Locale = Locale(identifier: "en_US_POSIX")
     ) -> String? {
-        guard let date else { return nil }
+        guard let date, date.timeIntervalSince1970 > 0 else { return nil }
 
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone

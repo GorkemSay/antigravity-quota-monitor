@@ -10,7 +10,7 @@ struct ModelQuotaMapperTests {
         groups: [
             QuotaGroup(
                 name: "Gemini Models",
-                description: "Models within this group: Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen, Orchestrator (Neon), Orchestrator (Carbon), Orchestrator (Argon), Gemini 3.8 Flash",
+                description: "Models within this group: Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium, Gemini 4 Hydrogen, Orchestrator (Neon), Orchestrator (Carbon)",
                 buckets: [
                     QuotaBucket(
                         id: "gemini-weekly",
@@ -34,7 +34,7 @@ struct ModelQuotaMapperTests {
             ),
             QuotaGroup(
                 name: "Claude and GPT models",
-                description: "Models within this group: Claude Opus 5.5, Claude Sonnet 5.5, GPT-OSS 120B",
+                description: "Models within this group: Claude Opus 5.5, Claude Sonnet 5.5",
                 buckets: [
                     QuotaBucket(
                         id: "3p-weekly",
@@ -211,6 +211,47 @@ struct ModelQuotaMapperTests {
         }
         #expect(oaGroup.name == "Gemini 4 Argon")
         #expect(oaBucket.id == "gemini-argon-wtu-weekly")
+    }
+
+    @Test
+    func mapsHeliumAndOrchestratorHeliumToGeminiModelsWithAndWithoutDescriptions() throws {
+        let labels = [
+            "Gemini Helium (Low)",
+            "Gemini Helium (Medium)",
+            "Gemini Helium (High)",
+            "Gemini Helium (XHigh)",
+            "Orchestrator (Helium)",
+            "Orchestrator (Gemini Helium High)"
+        ]
+
+        let noDescriptionSnapshot = QuotaSnapshot(
+            fetchedAt: Self.sampleSnapshot.fetchedAt,
+            overviewDescription: nil,
+            groups: Self.sampleSnapshot.groups.map {
+                QuotaGroup(name: $0.name, description: nil, buckets: $0.buckets)
+            }
+        )
+
+        for label in labels {
+            let model = try #require(DetectedModel.parse(rawLabel: label))
+
+            let mapping = ModelQuotaMapper.map(model: model, in: Self.sampleSnapshot)
+            guard case .matched(let group, let bucket) = mapping else {
+                Issue.record("Expected matched group for \(label)")
+                return
+            }
+            #expect(group.name == "Gemini Models")
+            #expect(bucket.id == "gemini-5h")
+            #expect(bucket.remainingPercent == 90)
+
+            let fallbackMapping = ModelQuotaMapper.map(model: model, in: noDescriptionSnapshot)
+            guard case .matched(let fallbackGroup, let fallbackBucket) = fallbackMapping else {
+                Issue.record("Expected fallback match to Gemini Models for \(label)")
+                return
+            }
+            #expect(fallbackGroup.name == "Gemini Models")
+            #expect(fallbackBucket.id == "gemini-5h")
+        }
     }
 
     @Test
